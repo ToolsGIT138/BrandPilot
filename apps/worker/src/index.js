@@ -169,12 +169,17 @@ export default {
         if (body.error) return json({ error: body.error }, 400, origin);
         const email = text(body.email, 254).toLowerCase();
         const password = typeof body.password === 'string' ? body.password : '';
+        const rateKey = await sha256(email + '|' + (request.headers.get('CF-Connecting-IP') || 'unknown'));
+        await env.DB.prepare("INSERT INTO auth_rate_limits (key_hash, window_started_at, attempts) VALUES (?, datetime('now'), 1) ON CONFLICT(key_hash) DO UPDATE SET attempts = CASE WHEN julianday(window_started_at) < julianday('now', '-15 minutes') THEN 1 ELSE attempts + 1 END, window_started_at = CASE WHEN julianday(window_started_at) < julianday('now', '-15 minutes') THEN datetime('now') ELSE window_started_at END, updated_at = datetime('now')").bind(rateKey).run();
+        const limits = await all(env.DB, 'SELECT attempts FROM auth_rate_limits WHERE key_hash = ?', rateKey);
+        if (limits[0] && limits[0].attempts > 10) return json({ error: 'Terlalu banyak percobaan login. Coba lagi dalam 15 menit.' }, 429, origin);
         const users = await all(env.DB, "SELECT id, email, display_name, password_hash, status FROM users WHERE email = ?", email);
         const user = users[0];
         if (!user || user.status !== 'active' || !(await verifyPassword(password, user.password_hash))) return json({ error: 'Email atau password tidak valid' }, 401, origin);
         const memberships = await all(env.DB, "SELECT workspace_id, role FROM workspace_members WHERE user_id = ? AND status = 'active' ORDER BY created_at LIMIT 1", user.id);
         const membership = memberships[0];
         if (!membership) return json({ error: 'Akun belum memiliki workspace aktif' }, 403, origin);
+        await env.DB.prepare('DELETE FROM auth_rate_limits WHERE key_hash = ?').bind(rateKey).run();
         await env.DB.prepare("UPDATE users SET last_login_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").bind(user.id).run();
         await audit(env.DB, membership.workspace_id, user.id, 'auth.login', 'session', null);
         return createSessionResponse(env.DB, user.id, membership.workspace_id, origin, { id: user.id, email: user.email, displayName: user.display_name, role: membership.role });
