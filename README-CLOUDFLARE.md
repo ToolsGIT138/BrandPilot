@@ -67,7 +67,31 @@ FRONTEND_ORIGIN = "https://app.example.com,https://my-project.pages.dev"
 
 Redeploy the Worker after changing this value. Standard `*.pages.dev` preview origins are also accepted.
 
-## 6. Phase 0.3 foundation changes
+## 6. Apply the identity migrations
+
+Apply migrations in order after reviewing the target database:
+
+```bash
+npx wrangler d1 migrations apply brandpilot --config apps/worker/wrangler.toml --remote
+```
+
+This applies the identity, CSRF-session and login-rate-limit tables (0002–0004). Existing NJ Sportswear records are retained.
+
+## 7. Configure the one-time owner bootstrap secret
+
+Generate a long random secret locally and add it to the Worker as a secret (do not commit it to Git):
+
+```bash
+npx wrangler secret put BOOTSTRAP_SECRET --config apps/worker/wrangler.toml
+```
+
+Then deploy the Worker and open the Pages app. Choose **First-time setup**, enter the secret, owner name, email, and a password of at least 12 characters. The bootstrap endpoint is disabled after the first user is created. Store the secret in a password manager; do not share it or put it in frontend environment variables.
+
+After creating the owner, sign in normally. The API stores only a PBKDF2 password hash and a SHA-256 hash of each random session token. Sessions expire after seven days; write requests require a CSRF token. Login attempts are rate-limited by a hashed email/IP key.
+
+**Cookie deployment note:** the session uses Secure, HttpOnly cookies and credentialed CORS. The default Pages and Workers hostnames are on different sites, and browsers may block cross-site cookies. For reliable production login, configure the Pages app and API on subdomains of the same custom registrable domain (for example, `app.example.com` and `api.example.com`), or proxy `/api/*` through the Pages origin. Set `FRONTEND_ORIGIN` to the exact frontend origin.
+
+## 8. Phase 0.3 foundation changes
 
 - Dashboard loads dashboard metrics, products, social accounts and content drafts together, with refresh and visible error states.
 - Product creation supports name, category and description.
@@ -79,6 +103,6 @@ Redeploy the Worker after changing this value. Standard `*.pages.dev` preview or
 
 ## Current limitations and security
 
-This remains a **private, single-workspace pilot**, not a production multi-tenant SaaS. There is no user login, session validation, workspace authorization or tenant isolation yet. Do not expose private/customer data or open the API for public multi-user use until authentication, authorization, tenant scoping, rate limiting, audit logging and encrypted credential storage are implemented.
+Phase 0.4 adds initial owner bootstrap, sign-in/sign-out, expiring sessions, CSRF checks, login throttling, audit records and workspace-membership-based data scoping for the current API. This is an early private pilot implementation, not a production-certified SaaS identity system. There is no self-service signup, email verification, password reset, invitation acceptance, workspace switching, MFA, full member-management UI, automated security test suite or production incident monitoring yet. The first owner is attached to the configured pilot workspace. Do not onboard public customers until those flows, cross-workspace isolation tests, cookie deployment configuration, backups and operational controls are completed.
 
 Social Connect buttons remain placeholders; OAuth and publishing for TikTok, Instagram, X and Threads are not implemented. AI generation, agent orchestration, scheduling, analytics and billing are future phases. There is no publishing endpoint. Manual approval remains the required workflow before any future publishing integration.
