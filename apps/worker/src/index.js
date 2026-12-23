@@ -183,7 +183,9 @@ export default {
       const session = await getSession(request, env.DB);
       if (path === '/api/auth/me' && request.method === 'GET') {
         if (!session) return json({ error: 'Unauthenticated' }, 401, origin);
-        return json({ user: { id: session.user_id, email: session.email, displayName: session.display_name }, workspace: { id: session.workspace_id, name: session.workspace_name, role: session.role } }, 200, origin);
+        const csrfToken = randomToken();
+        await env.DB.prepare('UPDATE user_sessions SET csrf_token_hash = ? WHERE id = ?').bind(await sha256(csrfToken), session.session_id).run();
+        return json({ csrfToken: csrfToken, user: { id: session.user_id, email: session.email, displayName: session.display_name }, workspace: { id: session.workspace_id, name: session.workspace_name, role: session.role } }, 200, origin);
       }
       if (path === '/api/auth/logout' && request.method === 'POST') {
         if (!session) return json({ ok: true }, 200, origin);
