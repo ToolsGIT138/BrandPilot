@@ -36,7 +36,8 @@ function optionsResponse(origin) {
 }
 async function all(db, sql) {
   const args = Array.prototype.slice.call(arguments, 2);
-  const result = await db.prepare(sql).bind.apply(db.prepare(sql), args).all();
+  const statement = db.prepare(sql);
+  const result = await statement.bind.apply(statement, args).all();
   return result.results || [];
 }
 function text(value, maxLength) {
