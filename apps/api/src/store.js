@@ -1,0 +1,5 @@
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const dir=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../data'); const file=path.join(dir,'pilot-data.json');
+const seed={workspace:{id:'ws_nj_sportswear',name:'NJ Sportswear Workspace',plan:'private-pilot'},brands:[{id:'brand_nj_sportswear',workspaceId:'ws_nj_sportswear',name:'NJ Sportswear',handle:'@njsportswear',category:'Football Jersey & Streetwear',timezone:'Asia/Jakarta'}],products:[],socialAccounts:[{id:'tiktok',platform:'TikTok',handle:'Not connected',status:'not_connected'},{id:'instagram',platform:'Instagram',handle:'Not connected',status:'not_connected'},{id:'x',platform:'X',handle:'Not connected',status:'not_connected'},{id:'threads',platform:'Threads',handle:'Not connected',status:'not_connected'}],content:[]};
+export function readStore(){fs.mkdirSync(dir,{recursive:true});if(!fs.existsSync(file))fs.writeFileSync(file,JSON.stringify(seed,null,2));return JSON.parse(fs.readFileSync(file,'utf8'));}
+export function writeStore(x){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(file,JSON.stringify(x,null,2));}

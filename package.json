@@ -1,0 +1,19 @@
+{
+  "name": "brandpilot-ai",
+  "version": "0.2.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/worker"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/web",
+    "worker:dev": "npm run dev -w apps/worker",
+    "worker:deploy": "wrangler deploy --config apps/worker/wrangler.toml"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS brands (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, description TEXT DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), brand_id TEXT NOT NULL REFERENCES brands(id), name TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'Jersey', description TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS social_accounts (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), brand_id TEXT NOT NULL REFERENCES brands(id), platform TEXT NOT NULL, handle TEXT DEFAULT '', status TEXT NOT NULL DEFAULT 'not_connected', created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(brand_id, platform));
+CREATE TABLE IF NOT EXISTS content_items (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), brand_id TEXT NOT NULL REFERENCES brands(id), title TEXT NOT NULL, platform TEXT NOT NULL DEFAULT 'multi-platform', caption TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', approval_mode TEXT NOT NULL DEFAULT 'manual', created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE INDEX IF NOT EXISTS idx_brands_workspace ON brands(workspace_id);
+CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand_id);
+CREATE INDEX IF NOT EXISTS idx_content_brand_status ON content_items(brand_id, status);
+INSERT OR IGNORE INTO workspaces (id,name,slug) VALUES ('ws_nj','NJ Sportswear','nj-sportswear');
+INSERT OR IGNORE INTO brands (id,workspace_id,name,description) VALUES ('brand_nj','ws_nj','NJ Sportswear','Private pilot workspace for NJ Sportswear.');
+INSERT OR IGNORE INTO social_accounts (id,workspace_id,brand_id,platform,status) VALUES ('social_tiktok','ws_nj','brand_nj','TikTok','not_connected'),('social_instagram','ws_nj','brand_nj','Instagram','not_connected'),('social_x','ws_nj','brand_nj','X','not_connected'),('social_threads','ws_nj','brand_nj','Threads','not_connected');
