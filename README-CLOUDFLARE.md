@@ -65,7 +65,7 @@ Set `FRONTEND_ORIGIN` in `apps/worker/wrangler.toml` to the exact Pages origin. 
 FRONTEND_ORIGIN = "https://app.example.com,https://my-project.pages.dev"
 ```
 
-Redeploy the Worker after changing this value. Standard `*.pages.dev` preview origins are also accepted.
+Redeploy the Worker after changing this value. Credentialed CORS accepts only explicitly configured origins (plus localhost for development); add each preview origin explicitly when testing.
 
 ## 6. Apply the identity migrations
 
