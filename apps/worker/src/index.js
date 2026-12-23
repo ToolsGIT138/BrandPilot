@@ -84,11 +84,8 @@ async function verifyPassword(password, stored) {
 function sessionCookie(value, maxAge) {
   return 'bp_session=' + value + '; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=' + maxAge;
 }
-function csrfCookie(value, maxAge) {
-  return 'bp_csrf=' + value + '; Secure; SameSite=None; Path=/; Max-Age=' + maxAge;
-}
 function clearCookies() {
-  return ['bp_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0', 'bp_csrf=; Secure; SameSite=None; Path=/; Max-Age=0'];
+  return ['bp_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0'];
 }
 async function createSessionResponse(db, userId, workspaceId, origin, user) {
   const rawToken = randomToken();
@@ -98,9 +95,8 @@ async function createSessionResponse(db, userId, workspaceId, origin, user) {
   await db.prepare('INSERT INTO user_sessions (id, user_id, token_hash, csrf_token_hash, expires_at) VALUES (?, ?, ?, ?, ?)')
     .bind(sessionId, userId, await sha256(rawToken), await sha256(csrfToken), expiresAt).run();
   const rows = await all(db, 'SELECT id, name FROM workspaces WHERE id = ?', workspaceId);
-  const response = json({ ok: true, user: user, workspace: { id: rows[0] && rows[0].id, name: rows[0] && rows[0].name } }, 200, origin);
+  const response = json({ ok: true, csrfToken: csrfToken, user: user, workspace: { id: rows[0] && rows[0].id, name: rows[0] && rows[0].name } }, 200, origin);
   response.headers.append('Set-Cookie', sessionCookie(rawToken, SESSION_SECONDS));
-  response.headers.append('Set-Cookie', csrfCookie(csrfToken, SESSION_SECONDS));
   return response;
 }
 async function getSession(request, db) {
@@ -114,9 +110,8 @@ async function getSession(request, db) {
   return rows[0] || null;
 }
 async function requireCsrf(request, session) {
-  const cookie = cookieValue(request, 'bp_csrf');
   const header = request.headers.get('X-CSRF-Token') || '';
-  if (!cookie || !header || cookie !== header) return false;
+  if (!header || header.length < 32 || header.length > 128) return false;
   return (await sha256(header)) === session.csrf_token_hash;
 }
 async function audit(db, workspaceId, userId, action, resourceType, resourceId) {
