@@ -8,11 +8,13 @@ import {
 
 const API = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 const channels = [['TikTok', Music2], ['Instagram', Instagram], ['X', Twitter], ['Threads', MessageSquare]];
+function cookie(name) { return document.cookie.split(';').map(v => v.trim()).find(v => v.startsWith(name + '='))?.slice(name.length + 1) || ''; }
 
 async function api(path, options = {}) {
   const response = await fetch(API + path, {
     ...options,
-    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
+    credentials: 'include',
+    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.method === 'POST' && !['/auth/login','/auth/bootstrap'].includes(path) ? { 'X-CSRF-Token': decodeURIComponent(cookie('bp_csrf')) } : {}), ...options.headers }
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
@@ -32,6 +34,10 @@ export default function App() {
   const [contentForm, setContentForm] = useState({ title: '', platform: 'TikTok', caption: '' });
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [auth, setAuth] = useState(null);
+  const [authMode, setAuthMode] = useState('login');
+  const [authForm, setAuthForm] = useState({ email: '', password: '', displayName: '', secret: '' });
+  const [authBusy, setAuthBusy] = useState(false);
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true); else setLoading(true);
@@ -54,7 +60,7 @@ export default function App() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function saveProduct(event) {
+  async function submitAuth(event) {\n    event.preventDefault(); setAuthBusy(true); setError('');\n    try {\n      const route = authMode === 'bootstrap' ? '/auth/bootstrap' : '/auth/login';\n      const payload = authMode === 'bootstrap' ? { ...authForm } : { email: authForm.email, password: authForm.password };\n      await api(route, { method: 'POST', body: JSON.stringify(payload) });\n      setAuthForm({ email: '', password: '', displayName: '', secret: '' });\n      await load();\n    } catch (err) { setError(err.message); } finally { setAuthBusy(false); }\n  }\n\n  async function logout() { try { await api('/auth/logout', { method: 'POST', body: '{}' }); setAuth(null); setDashboard(null); } catch (err) { setError(err.message); } }\n\n  async function saveProduct(event) {
     event.preventDefault();
     setSaving(true); setNotice('');
     try {
@@ -84,7 +90,7 @@ export default function App() {
     <div className="shell">
       <aside>
         <div className="logo"><b>✦</b><div><strong>BrandPilot <i>AI</i></strong><small>INTELLIGENCE WORKSPACE</small></div></div>
-        <div className="workspace"><b>NJ</b><span><strong>NJ Sportswear</strong><small>Private Pilot Workspace</small></span><ChevronDown size={14}/></div>
+        <div className="workspace"><b>{(auth.workspace?.name || 'Brand').slice(0,2).toUpperCase()}</b><span><strong>{auth.workspace?.name || 'Workspace'}</strong><small>{auth.workspace?.role || 'Member'} access</small></span><ChevronDown size={14}/></div>
         <label>WORKSPACE</label>
         <nav>
           <a className="active"><LayoutDashboard/>Overview</a>
@@ -101,7 +107,7 @@ export default function App() {
       </aside>
 
       <main>
-        <header><span>Workspace　/　<b>Overview</b></span><small>● Pilot workspace</small></header>
+        <header><span>Workspace　/　<b>Overview</b></span><div className="header-user"><small>{auth.user?.displayName || auth.user?.email}</small><button onClick={logout}>Sign out</button></div></header>
         <section className="page">
           <div className="welcome">
             <div><small>✦ YOUR SOCIAL GROWTH COMMAND CENTER</small><h1>Welcome back, NJ Admin <i>✦</i></h1><p>Manage your brand operations from one workspace.</p></div>
