@@ -9,7 +9,7 @@ function getAllowedOrigin(request, env) {
   const requestOrigin = request.headers.get('Origin');
   if (!requestOrigin) return null;
   const configured = (env.FRONTEND_ORIGIN || '').split(',').map(function (v) { return v.trim(); }).filter(Boolean);
-  if (configured.includes(requestOrigin) || /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(requestOrigin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) return requestOrigin;
+  if (configured.includes(requestOrigin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) return requestOrigin;
   return null;
 }
 function json(data, status, origin) {
