@@ -7,16 +7,14 @@ import {
 
 const API = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 const channels = [['TikTok', Music2], ['Instagram', Instagram], ['X', Twitter], ['Threads', MessageSquare]];
-function readCookie(name) {
-  const item = document.cookie.split(';').map(value => value.trim()).find(value => value.startsWith(name + '='));
-  return item ? decodeURIComponent(item.slice(name.length + 1)) : '';
-}
+let csrfTokenMemory = '';
 async function api(path, options = {}) {
   const method = options.method || 'GET';
   const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers };
-  if (method === 'POST' && !['/auth/login', '/auth/bootstrap'].includes(path)) headers['X-CSRF-Token'] = readCookie('bp_csrf');
+  if (method === 'POST' && !['/auth/login', '/auth/bootstrap'].includes(path)) headers['X-CSRF-Token'] = csrfTokenMemory;
   const response = await fetch(API + path, { ...options, method, credentials: 'include', headers });
   const payload = await response.json().catch(() => ({}));
+  if (payload.csrfToken) csrfTokenMemory = payload.csrfToken;
   if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
   return payload;
 }
@@ -78,6 +76,7 @@ export default function App() {
   async function logout() {
     try {
       await api('/auth/logout', { method: 'POST', body: '{}' });
+      csrfTokenMemory = '';
       setAuth(null); setDashboard(null); setAccounts([]); setProducts([]); setContent([]);
     } catch (err) { setError(err.message); }
   }
