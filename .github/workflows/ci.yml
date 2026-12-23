@@ -1,0 +1,25 @@
+name: BrandPilot CI
+
+on:
+  pull_request:
+    branches: [main, development/v0.3.0-foundation]
+  push:
+    branches: [main, development/v0.3.0-foundation, development/v0.4.0-multiworkspace]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check Worker syntax
+        run: node --check apps/worker/src/index.js
+      - name: Build web application
+        run: npm run build
