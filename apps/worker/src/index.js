@@ -9,7 +9,7 @@ function getAllowedOrigin(request, env) {
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
-  if (configured.includes(requestOrigin) || /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(requestOrigin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?$/.test(requestOrigin)) {
+  if (configured.includes(requestOrigin) || /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(requestOrigin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) {
     return requestOrigin;
   }
   return null;
